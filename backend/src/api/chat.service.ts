@@ -2,8 +2,10 @@ import { Injectable, NotFoundException } from '@nestjs/common';
 import type { Response } from 'express';
 import { ContextManagerService } from '../context/context-manager.service';
 import { EmbeddingService } from '../context/embedding.service';
+import { EvaluationsService } from '../database/services/evaluations.service';
 import { MessagesService } from '../database/services/messages.service';
 import { SessionsService } from '../database/services/sessions.service';
+import { EvaluatorService } from '../evaluation/evaluator.service';
 import { AgentGraphService } from '../langgraph/agent-graph.service';
 import type { AgentState } from '../langgraph/state/agent-state';
 import { ProviderRegistryService } from '../providers/provider-registry.service';
@@ -40,6 +42,8 @@ export class ChatService {
     private readonly contextManager: ContextManagerService,
     private readonly router: RouterService,
     private readonly registry: ProviderRegistryService,
+    private readonly evaluations: EvaluationsService,
+    private readonly evaluator: EvaluatorService,
   ) {}
 
   async runChat(body: ChatRequestBody): Promise<ChatResponseBody> {
@@ -73,6 +77,7 @@ export class ChatService {
     });
 
     await this.persistAssistantEmbedding(row.id, reply);
+    await this.persistEvaluationIfSampled(row.id, state.evaluationResult);
 
     const prepared = state.preparedContext;
     return {
@@ -152,6 +157,12 @@ export class ChatService {
     });
     await this.persistAssistantEmbedding(row.id, full);
 
+    const observabilityEval = await this.evaluator.evaluate({
+      userMessage: body.message,
+      assistantText: full,
+    });
+    await this.persistEvaluationIfSampled(row.id, observabilityEval);
+
     res.write(
       `event: done\ndata: ${JSON.stringify({ messageId: row.id })}\n\n`,
     );
@@ -167,6 +178,26 @@ export class ChatService {
       await this.embeddings.setMessageEmbedding(messageId, vector);
     } catch {
       /* embedding failures should not fail chat */
+    }
+  }
+
+  private async persistEvaluationIfSampled(
+    messageId: string,
+    result: AgentState['evaluationResult'],
+  ): Promise<void> {
+    if (!result?.sampled) {
+      return;
+    }
+    try {
+      await this.evaluations.create({
+        messageId,
+        coherenceScore: result.coherence,
+        completionScore: result.completion,
+        syntaxValidityScore: result.syntaxValidity,
+        overallScore: result.overallScore,
+      });
+    } catch {
+      /* persistence failures should not fail chat */
     }
   }
 }

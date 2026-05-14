@@ -30,4 +30,4 @@ Optional seed: `npm run seed -w backend`
 
 ## Roadmap alignment
 
-Core API: providers, heuristic router, LangGraph agent (`prepare → route → execute → evaluate → recovery`), chat + SSE stream. Next: real evaluation (Session 7), dashboard (Session 8), deploy polish.
+Core API: providers, heuristic router, LangGraph agent (`prepare → route → execute → evaluate → recovery`), chat + SSE stream. **Evaluation**: ~20% sampled Gemini judge (coherence + completion) + TS fenced-block syntax; persist to `evaluations` when sampled. Override with `EVAL_FORCE=true`, `EVAL_SAMPLE_RATE=0.2`, or `__eval_force__` / `__eval_low__` in the user message. Next: dashboard (Session 8), deploy polish.

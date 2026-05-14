@@ -3,6 +3,6 @@ export interface EvaluationResult {
   completion: number;
   syntaxValidity: number;
   overallScore: number;
-  /** True when Session 7 sampled evaluation runs; stub returns false. */
+  /** True when external judge + syntax ran (eligible for DB persistence). */
   sampled: boolean;
 }
