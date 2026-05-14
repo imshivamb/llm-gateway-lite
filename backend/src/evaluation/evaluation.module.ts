@@ -1,4 +1,8 @@
 import { Module } from '@nestjs/common';
+import { EvaluatorService } from './evaluator.service';
 
-@Module({})
+@Module({
+  providers: [EvaluatorService],
+  exports: [EvaluatorService],
+})
 export class EvaluationModule {}

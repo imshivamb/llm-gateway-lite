@@ -11,6 +11,10 @@ function ensureGoogleProviderEnv(): void {
 async function bootstrap(): Promise<void> {
   ensureGoogleProviderEnv();
   const app = await NestFactory.create(AppModule);
+  app.enableCors({
+    origin: true,
+    credentials: true,
+  });
   await app.listen(process.env.PORT ?? 3000);
 }
 

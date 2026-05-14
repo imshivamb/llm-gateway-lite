@@ -16,14 +16,18 @@ Monorepo for a **Gemini-first AI orchestration** demo: context system, routing, 
 4. `npm install` at the repo root.
 5. `npm run build`
 6. `npm run start:backend` — health: `GET http://localhost:3000/health`
-7. Optional seed: `npm run seed -w backend`
+7. Chat (needs API keys + seeded or created session id):
+   - `POST http://localhost:3000/chat` JSON `{ "sessionId": "<uuid>", "message": "Hello" }`
+   - `POST http://localhost:3000/chat/stream` same body (SSE: `meta`, `token`, `done`)
+
+Optional seed: `npm run seed -w backend`
 
 ## Scripts (root)
 
-- `npm run build` — builds `shared` then `backend`
+- `npm run build` — builds `shared`, `backend`, and `frontend`
 - `npm run start:backend` — Nest watch mode
 - `npm run dev -w frontend` — Next.js dev server
 
 ## Roadmap alignment
 
-Sessions 1–2 scaffold and database layer are in place. Next: provider abstraction, router, LangGraph graph, evaluation engine, dashboard UI, deployment polish, and case-study README.
+Core API: providers, heuristic router, LangGraph agent (`prepare → route → execute → evaluate → recovery`), chat + SSE stream. Next: real evaluation (Session 7), dashboard (Session 8), deploy polish.
