@@ -26,3 +26,18 @@ export interface PreparedContext {
 export function estimateTokens(text: string): number {
   return Math.ceil(text.length / 4);
 }
+
+export interface LLMUsage {
+  promptTokens: number | null;
+  completionTokens: number | null;
+  totalTokens: number | null;
+}
+
+export interface LLMResponse {
+  content: string;
+  usage: LLMUsage;
+  latencyMs: number;
+  /** Logical provider id for observability (e.g. google, openai). */
+  provider: string;
+  model: string;
+}
