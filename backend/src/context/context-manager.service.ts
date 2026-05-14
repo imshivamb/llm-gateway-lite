@@ -1,19 +1,17 @@
 import { Injectable } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
 import type { ChatMessage, ContextStrategyKind, ModelConfig, PreparedContext } from '@llm-gateway/shared';
 import { estimateTokens } from '@llm-gateway/shared';
-import { Repository } from 'typeorm';
-import { MessageEntity } from '../database/entities/message.entity';
+import type { MessageEntity } from '../database/entities/message.entity';
+import { MessagesService } from '../database/services/messages.service';
 import type { ContextStrategyInput } from './context.types';
 import { FullContextStrategy } from './strategies/full.strategy';
-import { SlidingContextStrategy } from './strategies/sliding.strategy';
 import { RetrievalContextStrategy } from './strategies/retrieval.strategy';
+import { SlidingContextStrategy } from './strategies/sliding.strategy';
 
 @Injectable()
 export class ContextManagerService {
   constructor(
-    @InjectRepository(MessageEntity)
-    private readonly messages: Repository<MessageEntity>,
+    private readonly messages: MessagesService,
     private readonly fullStrategy: FullContextStrategy,
     private readonly slidingStrategy: SlidingContextStrategy,
     private readonly retrievalStrategy: RetrievalContextStrategy,
@@ -24,10 +22,7 @@ export class ContextManagerService {
     newMessage: ChatMessage,
     modelConfig: ModelConfig,
   ): Promise<PreparedContext> {
-    const history = await this.messages.find({
-      where: { sessionId },
-      order: { createdAt: 'ASC' },
-    });
+    const history = await this.messages.findBySessionOrdered(sessionId);
     const estimatedTokens = this.estimateConversationTokens(
       history,
       newMessage,
@@ -56,11 +51,21 @@ export class ContextManagerService {
       strategy = 'retrieval';
       messages = await this.retrievalStrategy.build(input);
     }
+    const outputEstimatedTokens = this.estimateMessagesTokens(messages);
+    const compressionRatio =
+      estimatedTokens <= 0
+        ? 1
+        : Math.round(
+            (outputEstimatedTokens / estimatedTokens) * 10_000,
+          ) / 10_000;
+
     return {
       strategy,
       messages,
       tokenUsagePercent,
       estimatedTokens,
+      outputEstimatedTokens,
+      compressionRatio,
     };
   }
 
@@ -73,5 +78,12 @@ export class ContextManagerService {
       total += estimateTokens(row.content);
     }
     return total;
+  }
+
+  private estimateMessagesTokens(messages: ChatMessage[]): number {
+    return messages.reduce(
+      (sum, message) => sum + estimateTokens(message.content),
+      0,
+    );
   }
 }

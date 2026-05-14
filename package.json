@@ -3,10 +3,12 @@
   "private": true,
   "workspaces": [
     "backend",
-    "shared"
+    "shared",
+    "frontend"
   ],
   "scripts": {
-    "build": "npm run build -w @llm-gateway/shared && npm run build -w backend",
-    "start:backend": "npm run start:dev -w backend"
+    "build": "npm run build -w @llm-gateway/shared && npm run build -w backend && npm run build -w frontend",
+    "start:backend": "npm run start:dev -w backend",
+    "dev:frontend": "npm run dev -w frontend"
   }
 }

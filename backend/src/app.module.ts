@@ -1,9 +1,14 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { TypeOrmModule } from '@nestjs/typeorm';
-import { AppController } from './app.controller';
-import { AppService } from './app.service';
+import { ApiModule } from './api/api.module';
 import { ContextModule } from './context/context.module';
+import { DatabaseModule } from './database/database.module';
+import { EvaluationModule } from './evaluation/evaluation.module';
+import { LangGraphModule } from './langgraph/langgraph.module';
+import { ObservabilityModule } from './observability/observability.module';
+import { ProvidersModule } from './providers/providers.module';
+import { RouterModule } from './router/router.module';
 
 @Module({
   imports: [
@@ -18,9 +23,14 @@ import { ContextModule } from './context/context.module';
         synchronize: false,
       }),
     }),
+    DatabaseModule,
     ContextModule,
+    RouterModule,
+    ProvidersModule,
+    EvaluationModule,
+    LangGraphModule,
+    ObservabilityModule,
+    ApiModule,
   ],
-  controllers: [AppController],
-  providers: [AppService],
 })
 export class AppModule {}
