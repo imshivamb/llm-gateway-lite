@@ -17,6 +17,14 @@ export class MessagesService {
     });
   }
 
+  listForSession(sessionId: string, limit = 200): Promise<MessageEntity[]> {
+    return this.messages.find({
+      where: { sessionId },
+      order: { createdAt: 'ASC' },
+      take: limit,
+    });
+  }
+
   async createMessage(input: {
     sessionId: string;
     role: string;

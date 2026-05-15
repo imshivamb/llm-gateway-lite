@@ -18,4 +18,11 @@ export class SessionsService {
     const row = this.sessions.create({ title: title ?? null });
     return this.sessions.save(row);
   }
+
+  async listRecent(limit = 50): Promise<SessionEntity[]> {
+    return this.sessions.find({
+      order: { createdAt: 'DESC' },
+      take: limit,
+    });
+  }
 }

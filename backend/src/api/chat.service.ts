@@ -5,7 +5,9 @@ import { EmbeddingService } from '../context/embedding.service';
 import { EvaluationsService } from '../database/services/evaluations.service';
 import { MessagesService } from '../database/services/messages.service';
 import { SessionsService } from '../database/services/sessions.service';
+import { TurnMetricsService } from '../database/services/turn-metrics.service';
 import { EvaluatorService } from '../evaluation/evaluator.service';
+import type { EvaluationResult } from '../evaluation/evaluation.types';
 import { AgentGraphService } from '../langgraph/agent-graph.service';
 import type { AgentState } from '../langgraph/state/agent-state';
 import { ProviderRegistryService } from '../providers/provider-registry.service';
@@ -44,6 +46,7 @@ export class ChatService {
     private readonly registry: ProviderRegistryService,
     private readonly evaluations: EvaluationsService,
     private readonly evaluator: EvaluatorService,
+    private readonly turnMetrics: TurnMetricsService,
   ) {}
 
   async runChat(body: ChatRequestBody): Promise<ChatResponseBody> {
@@ -80,6 +83,14 @@ export class ChatService {
     await this.persistEvaluationIfSampled(row.id, state.evaluationResult);
 
     const prepared = state.preparedContext;
+    await this.recordTurnMetric({
+      sessionId: body.sessionId,
+      contextStrategy: prepared?.strategy ?? 'unknown',
+      providerKey: state.routingDecision?.providerKey ?? 'unknown',
+      retryCount: state.retryCount,
+      evaluation: state.evaluationResult ?? null,
+    });
+
     return {
       reply,
       sessionId: body.sessionId,
@@ -163,6 +174,14 @@ export class ChatService {
     });
     await this.persistEvaluationIfSampled(row.id, observabilityEval);
 
+    await this.recordTurnMetric({
+      sessionId: body.sessionId,
+      contextStrategy: prepared.strategy,
+      providerKey: routing.providerKey,
+      retryCount: 0,
+      evaluation: observabilityEval,
+    });
+
     res.write(
       `event: done\ndata: ${JSON.stringify({ messageId: row.id })}\n\n`,
     );
@@ -181,9 +200,32 @@ export class ChatService {
     }
   }
 
+  private async recordTurnMetric(input: {
+    sessionId: string;
+    contextStrategy: string;
+    providerKey: string;
+    retryCount: number;
+    evaluation: EvaluationResult | null;
+  }): Promise<void> {
+    try {
+      await this.turnMetrics.record({
+        sessionId: input.sessionId,
+        contextStrategy: input.contextStrategy,
+        providerKey: input.providerKey,
+        retryCount: input.retryCount,
+        evaluationScore:
+          input.evaluation?.sampled === true
+            ? input.evaluation.overallScore
+            : null,
+      });
+    } catch {
+      /* non-fatal */
+    }
+  }
+
   private async persistEvaluationIfSampled(
     messageId: string,
-    result: AgentState['evaluationResult'],
+    result: EvaluationResult | null | undefined,
   ): Promise<void> {
     if (!result?.sampled) {
       return;

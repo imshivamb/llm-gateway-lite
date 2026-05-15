@@ -5,7 +5,6 @@ import { ApiModule } from './api/api.module';
 import { ContextModule } from './context/context.module';
 import { DatabaseModule } from './database/database.module';
 import { LangGraphModule } from './langgraph/langgraph.module';
-import { ObservabilityModule } from './observability/observability.module';
 import { ProvidersModule } from './providers/providers.module';
 import { RouterModule } from './router/router.module';
 
@@ -27,7 +26,6 @@ import { RouterModule } from './router/router.module';
     RouterModule,
     ProvidersModule,
     LangGraphModule,
-    ObservabilityModule,
     ApiModule,
   ],
 })
